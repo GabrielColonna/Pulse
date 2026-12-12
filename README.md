@@ -7,7 +7,9 @@ Budget Pulse is a full-stack personal finance dashboard with:
 - First-login setup walkthrough for new dashboard users
 - Import preview and commit from Excel
 - Export to Excel and backup CSV
-- Trip tagging and summaries
+- Trip analytics with spending totals, transaction counts, and category breakdowns
+- Mobile monthly transaction search with edit and delete controls
+- Responsive mobile Quick Add with one-screen entry and add-and-new flow
 - Local SQLite storage
 
 ## Product Direction
