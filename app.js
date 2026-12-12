@@ -121,15 +121,17 @@ const state = {
   },
   monthOffset: 0,
   insightsYearOffset: 0,
-  monthLogDeleteMode: false,
+  monthLogSelectionMode: false,
+  monthLogFiltersOpen: false,
   monthLogSelectedIds: new Set(),
+  monthLogTripId: "__choose__",
   savingsGoal: {
     name: "",
     targetAmount: 0,
     bufferMonths: 2
   },
   tripSummaryFilter: {
-    trip: "all"
+    trip: ""
   },
   globalSearch: {
     query: "",
@@ -194,6 +196,7 @@ const els = {
   mobileQuickAddButton: document.getElementById("mobileQuickAddButton"),
   mobileCalendarButton: document.getElementById("mobileCalendarButton"),
   mobileSettingsButton: document.getElementById("mobileSettingsButton"),
+  mobileBottomNav: document.getElementById("mobileBottomNav"),
   mobilePageView: document.getElementById("mobilePageView"),
   closeQuickAddButton: document.getElementById("closeQuickAddButton"),
   workspaceTools: document.querySelector(".workspace-tools"),
@@ -286,10 +289,14 @@ const els = {
   openMonthLogButton: document.getElementById("openMonthLogButton"),
   monthLogModal: document.getElementById("monthLogModal"),
   closeMonthLogButton: document.getElementById("closeMonthLogButton"),
-  monthLogDeleteModeButton: document.getElementById("monthLogDeleteModeButton"),
+  monthLogSelectionModeButton: document.getElementById("monthLogSelectionModeButton"),
+  monthLogFilterDetails: document.getElementById("monthLogFilterDetails"),
   monthLogBulkActions: document.getElementById("monthLogBulkActions"),
+  monthLogSelectedCount: document.getElementById("monthLogSelectedCount"),
   monthLogSelectAllButton: document.getElementById("monthLogSelectAllButton"),
   monthLogDeselectAllButton: document.getElementById("monthLogDeselectAllButton"),
+  monthLogTripSelect: document.getElementById("monthLogTripSelect"),
+  monthLogAssignTripButton: document.getElementById("monthLogAssignTripButton"),
   monthLogDeleteSelectedButton: document.getElementById("monthLogDeleteSelectedButton"),
   monthLogSelectHeader: document.getElementById("monthLogSelectHeader"),
   monthLogSubtitle: document.getElementById("monthLogSubtitle"),
@@ -681,6 +688,7 @@ async function initializeDashboard() {
   hydrateSidebarState();
   await hydrateCategoryModel();
   hydrateSavingsGoal();
+  els.amount.value = "0.00";
   setDefaultDate();
   populateParentCategories("expense");
   if (els.tripAccordion) {
@@ -891,6 +899,7 @@ function wireEvents() {
   });
 
   els.description.addEventListener("input", suggestCategoryFromDescription);
+  els.amount.addEventListener("input", onAmountInput);
   els.entryType.addEventListener("change", onTypeChange);
   els.parentCategorySelect.addEventListener("change", onParentCategoryChange);
   els.recurrenceFrequency.addEventListener("change", onRecurrenceFrequencyChanged);
@@ -921,9 +930,17 @@ function wireEvents() {
     els.openManageTripsButton.addEventListener("click", openManageTripsModal);
   }
   els.closeMonthLogButton.addEventListener("click", closeMonthLogModal);
-  els.monthLogDeleteModeButton.addEventListener("click", toggleMonthLogDeleteMode);
+  els.monthLogSelectionModeButton.addEventListener("click", toggleMonthLogSelectionMode);
+  els.monthLogFilterDetails.addEventListener("toggle", () => {
+    state.monthLogFiltersOpen = els.monthLogFilterDetails.open;
+  });
   els.monthLogSelectAllButton.addEventListener("click", selectAllMonthLogRows);
   els.monthLogDeselectAllButton.addEventListener("click", deselectAllMonthLogRows);
+  els.monthLogTripSelect.addEventListener("change", () => {
+    state.monthLogTripId = els.monthLogTripSelect.value;
+    updateMonthLogBulkUi(getOrderedMonthLogTransactions(getFilteredMonthTransactions(getTransactionsForActiveMonth())));
+  });
+  els.monthLogAssignTripButton.addEventListener("click", assignSelectedMonthLogRowsToTrip);
   els.monthLogDeleteSelectedButton.addEventListener("click", deleteSelectedMonthLogRows);
   els.closeTripSummaryButton.addEventListener("click", closeTripSummaryModal);
   if (els.closeGlobalSearchButton) {
@@ -1051,6 +1068,10 @@ function renderMobileTransactionRow(transaction) {
     <div class="mobile-transaction-meta">
       ${tripName ? `<span class="mobile-trip-badge" title="Trip: ${escapeHtml(tripName)}" aria-label="Trip: ${escapeHtml(tripName)}">✈ ${escapeHtml(tripName)}</span>` : ""}
       <b class="${transaction.type === "income" ? "positive" : ""}">${transaction.type === "income" ? "+" : "-"}${formatMoney(transaction.amount)}</b>
+      <div class="mobile-transaction-actions">
+        <button class="mobile-transaction-edit" type="button" data-mobile-action="edit-transaction" data-id="${escapeHtml(transaction.id)}">Edit</button>
+        <button class="mobile-transaction-delete" type="button" data-mobile-action="delete-transaction" data-id="${escapeHtml(transaction.id)}">Delete</button>
+      </div>
     </div>
   </div>`;
 }
@@ -1274,6 +1295,7 @@ function renderMobilePage() {
       <div class="mobile-animated-content">
       <section class="mobile-summary-grid"><article><span>Spending</span><strong>${els.monthSpendingValue.textContent}</strong></article><article><span>Net</span><strong>${els.monthNetValue.textContent}</strong></article></section>
       <section class="mobile-page-card"><div class="mobile-section-title"><h3>Transactions</h3><span>${monthTransactions.length}</span></div>
+        <button class="primary-btn mobile-month-log-button" data-mobile-action="month-log" type="button">Open Monthly Transaction Log</button>
         ${renderMobileCalendarGroups(monthTransactions) || '<p class="mobile-empty">No transactions for this month.</p>'}
       </section>
       </div>
@@ -1345,6 +1367,17 @@ function renderMobilePage() {
         renderMobilePage();
       }
       if (action === "search") openGlobalSearchModal();
+      if (action === "edit-transaction") {
+        const transaction = state.transactions.find((tx) => tx.id === button.dataset.id);
+        if (transaction) {
+          enterEditMode(transaction);
+          focusQuickAddWidget();
+        }
+      }
+      if (action === "delete-transaction") {
+        deleteMobileTransaction(button.dataset.id);
+      }
+      if (action === "month-log") openMonthLogModal();
       if (action === "calendar") setMobilePage("calendar");
       if (action === "open-settings") openSettingsModal();
       if (action === "open-savings") openSavingsModal();
@@ -1391,6 +1424,7 @@ function setQuickAddOpen(isOpen) {
 
   els.appShell.classList.toggle("quick-add-open", isOpen);
   updateMobileOverlayState();
+  syncMobileBottomNavVisibility();
 }
 
 function openQuickAddModal() {
@@ -1400,9 +1434,11 @@ function openQuickAddModal() {
 
   setQuickAddOpen(true);
   closeMobileNav();
-  requestAnimationFrame(() => {
-    els.description?.focus();
-  });
+  if (!isMobileAppView()) {
+    requestAnimationFrame(() => {
+      els.description?.focus();
+    });
+  }
 }
 
 function closeQuickAddModal() {
@@ -1788,7 +1824,19 @@ async function refreshCurrentUser() {
 }
 
 let onboardingModel = null;
-let onboardingActiveType = "expense";
+let onboardingActiveType = "income";
+let onboardingStep = "income";
+
+function syncMobileBottomNavVisibility() {
+  if (!els.mobileBottomNav) {
+    return;
+  }
+
+  const hiddenByScreen = els.onboardingScreen && !els.onboardingScreen.hidden;
+  const hiddenByTour = els.dashboardTour && !els.dashboardTour.hidden;
+  const hiddenByQuickAdd = els.appShell?.classList.contains("quick-add-open");
+  els.mobileBottomNav.classList.toggle("is-hidden", Boolean(hiddenByScreen || hiddenByTour || hiddenByQuickAdd));
+}
 
 function openOnboardingScreen() {
   if (!els.onboardingScreen) {
@@ -1803,9 +1851,11 @@ function openOnboardingScreen() {
       }
     }
   }
-  onboardingActiveType = "expense";
+  onboardingActiveType = "income";
+  onboardingStep = "income";
   els.appShell.hidden = true;
   els.onboardingScreen.hidden = false;
+  syncMobileBottomNavVisibility();
   renderOnboardingBuilder();
 }
 
@@ -1818,6 +1868,7 @@ function renderOnboardingBuilder() {
     const active = button.dataset.onboardingType === onboardingActiveType;
     button.classList.toggle("is-active", active);
     button.setAttribute("aria-selected", active ? "true" : "false");
+    button.disabled = button.dataset.onboardingType !== onboardingActiveType;
   });
   els.onboardingBuilder.innerHTML = (onboardingModel[onboardingActiveType] || []).map((group, groupIndex) => `
     <article class="onboarding-builder-card">
@@ -1847,7 +1898,14 @@ function renderOnboardingBuilder() {
   `).join("") || '<p class="onboarding-empty-state">No parent categories yet. Add one below to get started.</p>';
 
   if (els.onboardingScreenStep) {
-    els.onboardingScreenStep.textContent = `${toTitleCase(onboardingActiveType)} setup`;
+    els.onboardingScreenStep.textContent = onboardingStep === "income"
+      ? "Income setup"
+      : "Expense setup";
+  }
+  if (els.finishOnboardingSetupButton) {
+    els.finishOnboardingSetupButton.textContent = onboardingStep === "income"
+      ? "Next: Expenses"
+      : "Save & Enter Pulse";
   }
 }
 
@@ -1897,8 +1955,30 @@ async function finishOnboardingSetup() {
   }
 
   const selectedModel = normalizeCategoryModelShape(onboardingModel || {});
+  const missingField = findFirstInvalidOnboardingField(onboardingActiveType);
+  if (missingField) {
+    setOnboardingSetupMessage(`Add a name for this ${onboardingActiveType} category.`, true);
+    focusOnboardingField(missingField);
+    return;
+  }
+
+  if (onboardingStep === "income") {
+    onboardingStep = "expense";
+    onboardingActiveType = "expense";
+    setOnboardingSetupMessage("", false);
+    renderOnboardingBuilder();
+    requestAnimationFrame(() => els.onboardingBuilder?.querySelector("input")?.focus());
+    return;
+  }
+
   if (!isValidCategoryModel(selectedModel)) {
     setOnboardingSetupMessage("Add at least one named parent and one named subcategory for both Expenses and Income.", true);
+    onboardingActiveType = selectedModel.income.some((group) => group.name && group.subcategories.some((sub) => sub.name))
+      ? "expense"
+      : "income";
+    onboardingStep = onboardingActiveType;
+    renderOnboardingBuilder();
+    focusOnboardingField(findFirstInvalidOnboardingField(onboardingActiveType));
     return;
   }
 
@@ -1917,6 +1997,7 @@ async function finishOnboardingSetup() {
     state.currentUser.needsOnboarding = false;
     els.onboardingScreen.hidden = true;
     els.appShell.hidden = false;
+    syncMobileBottomNavVisibility();
     populateParentCategories(els.entryType?.value || "expense");
     suggestCategoryFromDescription();
     setOnboardingSetupMessage("", false);
@@ -1934,6 +2015,39 @@ function setOnboardingSetupMessage(message, isError) {
   }
   els.onboardingSetupMessage.textContent = message;
   els.onboardingSetupMessage.style.color = isError ? "#ff4766" : "#86ffb8";
+}
+
+function findFirstInvalidOnboardingField(type) {
+  const groups = onboardingModel?.[type] || [];
+  for (let groupIndex = 0; groupIndex < groups.length; groupIndex += 1) {
+    const group = groups[groupIndex];
+    if (!String(group.name || "").trim()) {
+      return `[data-onboarding-parent-name="${groupIndex}"]`;
+    }
+    if (!(group.subcategories || []).length) {
+      return `[data-onboarding-action="add-subcategory"][data-group-index="${groupIndex}"]`;
+    }
+    for (let subIndex = 0; subIndex < (group.subcategories || []).length; subIndex += 1) {
+      if (!String(group.subcategories[subIndex].name || "").trim()) {
+        return `[data-onboarding-sub-name="${groupIndex}:${subIndex}"]`;
+      }
+    }
+  }
+  return groups.length ? null : "#addOnboardingParentButton";
+}
+
+function focusOnboardingField(selector) {
+  if (!selector || !els.onboardingBuilder) {
+    return;
+  }
+  requestAnimationFrame(() => {
+    const field = els.onboardingBuilder.querySelector(selector) || document.querySelector(selector);
+    if (!field) {
+      return;
+    }
+    field.scrollIntoView({ behavior: "smooth", block: "center" });
+    field.focus();
+  });
 }
 
 const dashboardTourSteps = [
@@ -1964,6 +2078,7 @@ function openDashboardTour() {
   dashboardTourStepIndex = 0;
   renderDashboardTourStep();
   els.dashboardTour.hidden = false;
+  syncMobileBottomNavVisibility();
 }
 
 function renderDashboardTourStep() {
@@ -1996,6 +2111,7 @@ function closeDashboardTour() {
   if (els.dashboardTour) {
     els.dashboardTour.hidden = true;
   }
+  syncMobileBottomNavVisibility();
 }
 
 function onOpenSettings() {
@@ -2804,10 +2920,10 @@ function hydrateTripOptions() {
   const previousTripSummary = state.tripSummaryFilter.trip;
 
   els.tripSummaryTripFilter.innerHTML = [
-    '<option value="all">All Trips</option>',
+    '<option value="">Choose a trip</option>',
     ...state.trips.map((trip) => `<option value="${escapeHtml(trip.id)}">${escapeHtml(trip.name)}</option>`)
   ].join("");
-  state.tripSummaryFilter.trip = state.trips.some((trip) => trip.id === previousTripSummary) ? previousTripSummary : "all";
+  state.tripSummaryFilter.trip = state.trips.some((trip) => trip.id === previousTripSummary) ? previousTripSummary : "";
   els.tripSummaryTripFilter.value = state.tripSummaryFilter.trip;
 }
 
@@ -2842,7 +2958,6 @@ async function onCreateTrip() {
       state.trips[existingIndex] = trip;
     } else {
       state.trips.push(trip);
-      state.trips.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
     }
 
     hydrateTripOptions();
@@ -3025,6 +3140,20 @@ function onParentCategoryChange() {
 function setDefaultDate() {
   const today = new Date();
   els.entryDate.value = formatDateInput(today);
+}
+
+function formatAmountInputValue(value) {
+  const digits = String(value || "").replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+  const paddedDigits = digits.padStart(3, "0");
+  const wholePart = paddedDigits.slice(0, -2) || "0";
+  const decimalPart = paddedDigits.slice(-2);
+  return `${wholePart}.${decimalPart}`;
+}
+
+function onAmountInput() {
+  const formattedValue = formatAmountInputValue(els.amount.value);
+  els.amount.value = formattedValue;
+  els.amount.setSelectionRange(formattedValue.length, formattedValue.length);
 }
 
 function getGroups(type) {
@@ -3285,7 +3414,7 @@ async function onSubmitEntry(event) {
 function enterEditMode(transaction) {
   state.editingId = transaction.id;
   els.description.value = transaction.description;
-  els.amount.value = Number(transaction.amount);
+  els.amount.value = formatAmountInputValue(Math.round(Number(transaction.amount) * 100));
   els.entryDate.value = transaction.date;
   els.entryType.value = transaction.type;
   populateParentCategories(transaction.type, normalizeLegacyParentCategory(transaction.parentCategory) || classifyCategory(transaction.description, transaction.type).parentCategory);
@@ -3317,6 +3446,11 @@ function exitEditMode(options = {}) {
 
 function resetForm() {
   els.form.reset();
+  const optionalFields = els.form.querySelector(".optional-fields-accordion");
+  if (optionalFields) {
+    optionalFields.open = false;
+  }
+  els.amount.value = "0.00";
   setDefaultDate();
   els.entryType.value = "expense";
   populateParentCategories("expense", "Expenses");
@@ -4225,14 +4359,15 @@ function openMonthLogModal() {
 
 function closeMonthLogModal() {
   els.monthLogModal.hidden = true;
-  state.monthLogDeleteMode = false;
+  state.monthLogSelectionMode = false;
+  state.monthLogFiltersOpen = false;
   state.monthLogSelectedIds.clear();
   render();
 }
 
-function toggleMonthLogDeleteMode() {
-  state.monthLogDeleteMode = !state.monthLogDeleteMode;
-  if (!state.monthLogDeleteMode) {
+function toggleMonthLogSelectionMode() {
+  state.monthLogSelectionMode = !state.monthLogSelectionMode;
+  if (!state.monthLogSelectionMode) {
     state.monthLogSelectedIds.clear();
   }
   render();
@@ -4265,17 +4400,21 @@ function syncMonthLogSelection(visibleTransactions) {
 }
 
 function updateMonthLogBulkUi(visibleTransactions) {
-  if (!els.monthLogBulkActions || !els.monthLogDeleteModeButton || !els.monthLogDeleteSelectedButton || !els.monthLogSelectHeader) {
+  if (!els.monthLogBulkActions || !els.monthLogSelectionModeButton || !els.monthLogDeleteSelectedButton || !els.monthLogSelectHeader) {
     return;
   }
 
-  if (state.monthLogDeleteMode) {
+  if (state.monthLogSelectionMode) {
     els.monthLogBulkActions.hidden = false;
-    els.monthLogDeleteModeButton.textContent = "Cancel";
+    els.monthLogSelectionModeButton.setAttribute("aria-label", "Cancel transaction selection");
+    els.monthLogSelectionModeButton.title = "Cancel transaction selection";
+    els.monthLogSelectionModeButton.setAttribute("aria-pressed", "true");
     els.monthLogSelectHeader.hidden = false;
   } else {
     els.monthLogBulkActions.hidden = true;
-    els.monthLogDeleteModeButton.textContent = "Delete";
+    els.monthLogSelectionModeButton.setAttribute("aria-label", "Select transactions");
+    els.monthLogSelectionModeButton.title = "Select transactions";
+    els.monthLogSelectionModeButton.setAttribute("aria-pressed", "false");
     els.monthLogSelectHeader.hidden = true;
   }
 
@@ -4283,8 +4422,10 @@ function updateMonthLogBulkUi(visibleTransactions) {
   const totalVisible = visibleTransactions.length;
   const canSelect = totalVisible > 0;
 
-  els.monthLogDeleteSelectedButton.textContent = `Delete Selected (${selectedCount})`;
+  els.monthLogSelectedCount.textContent = `${selectedCount} of ${totalVisible} transactions selected`;
+  els.monthLogDeleteSelectedButton.textContent = selectedCount ? `Delete ${selectedCount} selected` : "Delete selected";
   els.monthLogDeleteSelectedButton.disabled = selectedCount === 0;
+  els.monthLogAssignTripButton.disabled = selectedCount === 0 || els.monthLogTripSelect.value === "__choose__";
   els.monthLogSelectAllButton.disabled = !canSelect || selectedCount === totalVisible;
   els.monthLogDeselectAllButton.disabled = selectedCount === 0;
 }
@@ -4358,7 +4499,8 @@ async function deleteSelectedMonthLogRows() {
   }
 
   if (deletedCount > 0) {
-    state.monthLogDeleteMode = false;
+    state.monthLogSelectionMode = false;
+    state.monthLogFiltersOpen = false;
     state.monthLogSelectedIds.clear();
   }
 
@@ -4370,6 +4512,108 @@ async function deleteSelectedMonthLogRows() {
   }
 
   setMessage(`Deleted ${deletedCount}. Failed To Delete ${failedCount}.`, true);
+}
+
+async function assignSelectedMonthLogRowsToTrip() {
+  const ids = [...state.monthLogSelectedIds];
+  if (!ids.length) {
+    return;
+  }
+
+  const tripId = els.monthLogTripSelect.value;
+  if (tripId === "__choose__") {
+    setMessage("Choose A Trip Or Remove Trip Before Applying.", true);
+    return;
+  }
+
+  const assignedTripId = tripId || "";
+  let updatedCount = 0;
+  let failedCount = 0;
+  let failureMessage = "";
+
+  for (const id of ids) {
+    const transaction = state.transactions.find((tx) => tx.id === id);
+    if (!transaction) {
+      failedCount += 1;
+      failureMessage ||= "A selected transaction is no longer available.";
+      continue;
+    }
+
+    try {
+      const response = await apiFetch(`/api/transactions/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          description: transaction.description,
+          amount: Number(transaction.amount),
+          type: transaction.type,
+          date: transaction.date,
+          parentCategory: transaction.parentCategory,
+          category: transaction.category,
+          tripId: assignedTripId
+        })
+      });
+      if (!response.ok) {
+        throw new Error(await getErrorMessage(response, "Could Not Update Transaction Trip"));
+      }
+
+      const updated = await response.json();
+      if (!updated || updated.id !== id) {
+        throw new Error("Could Not Confirm Transaction Trip Update.");
+      }
+      state.transactions = state.transactions.map((item) => item.id === updated.id ? updated : item);
+      updatedCount += 1;
+    } catch (error) {
+      failedCount += 1;
+      failureMessage ||= error.message || "Could Not Update Transaction Trip.";
+    }
+  }
+
+  state.monthLogSelectionMode = false;
+  state.monthLogFiltersOpen = false;
+  state.monthLogSelectedIds.clear();
+  render();
+
+  if (failedCount === 0) {
+    setMessage(`Trip Updated For ${updatedCount} Transaction${updatedCount === 1 ? "" : "s"}.`, false);
+    return;
+  }
+
+  setMessage(`Updated ${updatedCount}. Failed To Update ${failedCount} Transaction${failedCount === 1 ? "" : "s"}. ${failureMessage}`, true);
+}
+
+async function deleteMobileTransaction(id) {
+  const transaction = state.transactions.find((tx) => tx.id === id);
+  if (!transaction) {
+    return;
+  }
+
+  const confirmed = await requestConfirm({
+    title: "Delete Transaction",
+    message: "Delete This Transaction?",
+    confirmText: "Delete",
+    tone: "danger"
+  });
+  if (!confirmed) {
+    return;
+  }
+
+  try {
+    const response = await apiFetch(`/api/transactions/${id}`, { method: "DELETE" });
+    if (!response.ok) {
+      throw new Error(await getErrorMessage(response, "Delete Failed"));
+    }
+
+    state.transactions = state.transactions.filter((tx) => tx.id !== id);
+    state.globalSearch.results = state.globalSearch.results.filter((tx) => tx.id !== id);
+    if (state.editingId === id) {
+      exitEditMode({ keepMessage: true });
+    }
+    render();
+    setMessage("Transaction Deleted.", false);
+  } catch (error) {
+    setMessage(error.message || "Could Not Delete Transaction.", true);
+  }
 }
 
 function openTripSummaryModal() {
@@ -4407,8 +4651,10 @@ function openGlobalSearchModal() {
 
   if (els.globalSearchInput) {
     els.globalSearchInput.value = state.globalSearch.query;
-    els.globalSearchInput.focus();
-    els.globalSearchInput.select();
+    if (!isMobileAppView()) {
+      els.globalSearchInput.focus();
+      els.globalSearchInput.select();
+    }
   }
 
   renderGlobalSearchResults();
@@ -4433,7 +4679,16 @@ function onGlobalSearchInputKeydown(event) {
 
 function onGlobalSearchAction(event) {
   const button = event.target.closest("button[data-action]");
-  if (!button || button.dataset.action !== "edit") {
+  if (!button) {
+    return;
+  }
+
+  if (button.dataset.action === "delete") {
+    deleteMobileTransaction(button.dataset.id).then(renderGlobalSearchResults);
+    return;
+  }
+
+  if (button.dataset.action !== "edit") {
     return;
   }
 
@@ -4514,7 +4769,6 @@ function renderGlobalSearchResults() {
     return;
   }
 
-  let income = 0;
   let spending = 0;
 
   els.globalSearchBody.innerHTML = ordered
@@ -4529,13 +4783,16 @@ function renderGlobalSearchResults() {
       return `
       <tr>
         <td data-label="Date">${formatDateForDisplay(tx.date)}</td>
-        <td data-label="Description">${escapeHtml(tx.description)}</td>
+        <td class="global-search-description" data-label="Description">${escapeHtml(tx.description)}</td>
         <td data-label="Type">${escapeHtml(toTitleCase(tx.type))}</td>
         <td data-label="Category">${escapeHtml(normalizeLegacyParentCategory(tx.parentCategory))}</td>
         <td data-label="Subcategory">${escapeHtml(normalizeLegacyCategoryLabel(tx.category))}</td>
         <td data-label="Amount">${formatMoney(amount)}</td>
-        <td data-label="Actions" class="log-action-cell">
-          <button class="mini-btn edit-btn" data-action="edit" data-id="${escapeHtml(tx.id)}" type="button">Edit</button>
+        <td class="log-action-cell" aria-label="Transaction actions">
+          <div class="global-search-actions">
+            <button class="mini-btn edit-btn" data-action="edit" data-id="${escapeHtml(tx.id)}" type="button">Edit</button>
+            <button class="mini-btn delete-btn" data-action="delete" data-id="${escapeHtml(tx.id)}" type="button">Delete</button>
+          </div>
         </td>
       </tr>
     `;
@@ -4696,54 +4953,91 @@ function renderTripSummary() {
   const tripTransactions = state.transactions
     .filter((tx) => {
       const cleanTripId = String(tx.tripId || "").trim();
-      return cleanTripId && (selectedTrip === "all" || cleanTripId === selectedTrip);
+      return cleanTripId && selectedTrip && cleanTripId === selectedTrip;
     })
     .slice()
     .sort((a, b) => parseDateOnly(a.date).valueOf() - parseDateOnly(b.date).valueOf());
 
-  if (!tripTransactions.length) {
-    els.tripSummaryBody.innerHTML = '<tr><td colspan="6" class="empty-state">No Trip Transactions Found.</td></tr>';
-    els.tripSummaryTotals.innerHTML = '<p>Total Spending: <strong>$0.00</strong></p>';
-    if (els.tripSummarySubtitle) {
-      els.tripSummarySubtitle.textContent = selectedTrip === "all"
-        ? "All Trip Transactions Across Months"
-        : "No Transactions For Selected Trip";
-    }
-    return;
-  }
-
+  let income = 0;
   let spending = 0;
+  const categories = new Map();
+
+  for (const tx of tripTransactions) {
+    const amount = Number(tx.amount || 0);
+    if (!Number.isFinite(amount)) {
+      continue;
+    }
+
+    if (tx.type === "income") {
+      continue;
+    }
+
+    spending += amount;
+
+    const parentName = normalizeLegacyParentCategory(tx.parentCategory) || "Uncategorized";
+    const subcategoryName = normalizeLegacyCategoryLabel(tx.category) || "Other";
+    if (!categories.has(parentName)) {
+      categories.set(parentName, { total: 0, count: 0, subcategories: new Map() });
+    }
+    const parent = categories.get(parentName);
+    parent.total += amount;
+    parent.count += 1;
+    const subcategory = parent.subcategories.get(subcategoryName) || { total: 0, count: 0 };
+    subcategory.total += amount;
+    subcategory.count += 1;
+    parent.subcategories.set(subcategoryName, subcategory);
+
+  }
 
   els.tripSummaryBody.innerHTML = tripTransactions
     .map((tx) => {
       const amount = Number(tx.amount);
-
-      if (tx.type === "expense") {
-        spending += amount;
-      }
+      const signedAmount = `${tx.type === "income" ? "+" : "-"}${formatMoney(amount)}`;
 
       return `
       <tr class="trip-summary-row">
         <td data-label="Date">${formatDateForDisplay(tx.date)}</td>
         <td data-label="Description">${escapeHtml(tx.description)}</td>
-        <td data-label="Amount">${formatMoney(amount)}</td>
+        <td data-label="Amount">${signedAmount}</td>
         <td data-label="Category">${escapeHtml(normalizeLegacyParentCategory(tx.parentCategory))}</td>
         <td data-label="Subcategory">${escapeHtml(normalizeLegacyCategoryLabel(tx.category))}</td>
         <td data-label="Trip">${escapeHtml(getTripNameById(tx.tripId) || "-")}</td>
       </tr>
     `;
     })
-    .join("");
+    .join("") || '<tr><td colspan="6" class="empty-state">No Trip Transactions Found.</td></tr>';
 
   if (els.tripSummarySubtitle) {
-    els.tripSummarySubtitle.textContent = selectedTrip === "all"
-      ? "All Trip Transactions Across Months"
-      : `Summary For ${getTripNameById(selectedTrip) || "Selected Trip"}`;
+    els.tripSummarySubtitle.textContent = !selectedTrip
+      ? "Choose a trip to see its analytics and transactions."
+      : !tripTransactions.length
+        ? "No Transactions For Selected Trip"
+        : `Summary For ${getTripNameById(selectedTrip) || "Selected Trip"}`;
   }
 
-  els.tripSummaryTotals.innerHTML = `
-    <p>Total Spending: <strong>${formatMoney(spending)}</strong></p>
-  `;
+  els.tripSummaryTotals.innerHTML = selectedTrip ? `
+    <div class="trip-summary-kpis">
+      <article><span>Total spending</span><strong>${formatMoney(spending)}</strong></article>
+      <article><span>Transactions</span><strong>${tripTransactions.length}</strong></article>
+    </div>
+    <div class="trip-summary-breakdowns">
+      <section>
+        <h4>Spending by category</h4>
+        ${categories.size ? [...categories.entries()]
+          .sort((a, b) => b[1].total - a[1].total)
+          .map(([name, category]) => `
+            <div class="trip-summary-category">
+              <div class="trip-summary-category-heading"><strong>${escapeHtml(name)}</strong><span>${formatMoney(category.total)} · ${category.count}</span></div>
+              <div class="trip-summary-bar"><span style="width:${spending ? Math.min(100, (category.total / spending) * 100) : 0}%"></span></div>
+              ${[...category.subcategories.entries()]
+                .sort((a, b) => b[1].total - a[1].total)
+                .map(([subcategoryName, subcategory]) => `<div class="trip-summary-subcategory"><span>${escapeHtml(subcategoryName)} <small>${subcategory.count}</small></span><strong>${formatMoney(subcategory.total)}</strong></div>`)
+                .join("")}
+            </div>
+          `).join("") : '<p class="trip-summary-empty">No expense categories to show.</p>'}
+      </section>
+    </div>
+  ` : '<p class="trip-summary-empty">Select a trip above to view its spending summary.</p>';
 }
 
 function renderMonthLog(monthTransactions) {
@@ -4752,6 +5046,8 @@ function renderMonthLog(monthTransactions) {
   els.monthLogSubtitle.textContent = `Transactions For ${monthLabel}`;
 
   hydrateMonthLogFilterOptions(monthTransactions);
+  hydrateMonthLogTripOptions();
+  els.monthLogFilterDetails.open = state.monthLogFiltersOpen;
 
   const filteredMonthTransactions = getFilteredMonthTransactions(monthTransactions);
   const ordered = sortTransactions(filteredMonthTransactions, state.monthLogFilters.sortBy);
@@ -4760,7 +5056,7 @@ function renderMonthLog(monthTransactions) {
   updateMonthLogBulkUi(ordered);
 
   if (!filteredMonthTransactions.length) {
-    const colCount = state.monthLogDeleteMode ? 8 : 7;
+    const colCount = state.monthLogSelectionMode ? 8 : 7;
     els.monthLogBody.innerHTML = `<tr><td colspan="${colCount}" class="empty-state">No Transactions In This Month.</td></tr>`;
     els.monthLogTotals.innerHTML = '<p>Total Income: $0.00</p><p>Total Spending: $0.00</p><p>Net: $0.00</p>';
     return;
@@ -4769,13 +5065,13 @@ function renderMonthLog(monthTransactions) {
   els.monthLogBody.innerHTML = ordered
     .map((tx) => `
       <tr>
-        ${state.monthLogDeleteMode ? `<td class="month-log-select-cell"><input type="checkbox" data-log-select-id="${escapeHtml(tx.id)}" ${state.monthLogSelectedIds.has(tx.id) ? "checked" : ""} /></td>` : ""}
-        <td>${formatDateForDisplay(tx.date)}</td>
-        <td>${escapeHtml(tx.description)}</td>
-        <td>${escapeHtml(toTitleCase(tx.type))}</td>
-        <td>${escapeHtml(normalizeLegacyParentCategory(tx.parentCategory))}</td>
-        <td>${escapeHtml(normalizeLegacyCategoryLabel(tx.category))}</td>
-        <td>${formatMoney(Number(tx.amount))}</td>
+        ${state.monthLogSelectionMode ? `<td class="month-log-select-cell" data-label="Select"><input type="checkbox" data-log-select-id="${escapeHtml(tx.id)}" ${state.monthLogSelectedIds.has(tx.id) ? "checked" : ""} /></td>` : ""}
+        <td data-label="Date">${formatDateForDisplay(tx.date)}</td>
+        <td data-label="Description">${escapeHtml(tx.description)}</td>
+        <td data-label="Type">${escapeHtml(toTitleCase(tx.type))}</td>
+        <td data-label="Category">${escapeHtml(normalizeLegacyParentCategory(tx.parentCategory))}</td>
+        <td data-label="Subcategory">${escapeHtml(normalizeLegacyCategoryLabel(tx.category))}</td>
+        <td data-label="Amount">${formatMoney(Number(tx.amount))}</td>
         <td class="log-action-cell">
           <div class="log-action-buttons">
             <button class="mini-btn edit-btn" data-action="edit" data-id="${escapeHtml(tx.id)}" type="button">Edit</button>
@@ -4867,6 +5163,20 @@ function hydrateMonthLogFilterOptions(monthTransactions) {
   if (els.monthLogSortFilter) {
     els.monthLogSortFilter.value = state.monthLogFilters.sortBy;
   }
+}
+
+function hydrateMonthLogTripOptions() {
+  const validTripIds = new Set(state.trips.map((trip) => String(trip.id)));
+  if (state.monthLogTripId !== "__choose__" && state.monthLogTripId && !validTripIds.has(state.monthLogTripId)) {
+    state.monthLogTripId = "__choose__";
+  }
+
+  els.monthLogTripSelect.innerHTML = [
+    '<option value="__choose__">Choose a trip</option>',
+    '<option value="">Remove Trip</option>',
+    ...state.trips.map((trip) => `<option value="${escapeHtml(trip.id)}">${escapeHtml(trip.name)}</option>`)
+  ].join("");
+  els.monthLogTripSelect.value = state.monthLogTripId;
 }
 
 function onGlobalSearchSortChanged() {

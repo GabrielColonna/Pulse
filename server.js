@@ -1294,7 +1294,7 @@ app.get("/api/trips", requireAuth, async (req, res) => {
       `SELECT id, name, archived, created_at AS "createdAt"
        FROM trips
       WHERE user_id = ? AND archived = FALSE
-       ORDER BY LOWER(name) ASC`,
+       ORDER BY created_at ASC`,
       [req.userId]
     );
 

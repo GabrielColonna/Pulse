@@ -69,13 +69,13 @@
         </div>
         <p class="onboarding-setup-help">Parent categories are the big buckets. Subcategories are where individual transactions will land. Start with the essentials now; you can teach Pulse keywords later from Settings.</p>
         <div class="onboarding-type-tabs" role="tablist" aria-label="Category type">
-          <button class="onboarding-type-tab is-active" type="button" data-onboarding-type="expense" role="tab" aria-selected="true">Expenses</button>
-          <button class="onboarding-type-tab" type="button" data-onboarding-type="income" role="tab" aria-selected="false">Income</button>
+          <button class="onboarding-type-tab" type="button" data-onboarding-type="income" role="tab" aria-selected="true">Income</button>
+          <button class="onboarding-type-tab" type="button" data-onboarding-type="expense" role="tab" aria-selected="false">Expenses</button>
         </div>
         <div id="onboardingBuilder" class="onboarding-builder"></div>
         <div class="onboarding-setup-actions">
           <button id="addOnboardingParentButton" class="ghost-btn" type="button">+ Add Parent Category</button>
-          <button id="finishOnboardingSetupButton" class="primary-btn" type="button">Save &amp; Enter Pulse</button>
+          <button id="finishOnboardingSetupButton" class="primary-btn" type="button">Next: Expenses</button>
         </div>
         <p id="onboardingSetupMessage" class="form-message" role="status" aria-live="polite"></p>
       </section>
@@ -288,7 +288,7 @@
 
             <label>
               Amount
-              <input id="amount" name="amount" type="number" step="0.01" placeholder="ex: 84.30" required />
+              <input id="amount" name="amount" type="text" inputmode="numeric" placeholder="0.00" autocomplete="off" required />
             </label>
 
             <label>
@@ -358,7 +358,7 @@
     <section id="mobilePageView" class="mobile-page-view" aria-live="polite"></section>
   </div>
 
-  <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+  <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Mobile navigation">
     <button id="mobileHomeButton" class="mobile-bottom-nav-item is-active" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
       <span>Home</span>
@@ -384,55 +384,75 @@
     <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="monthLogTitle">
       <div class="modal-header">
         <h3 id="monthLogTitle">Monthly Transaction Log</h3>
-        <div class="modal-header-actions">
-          <button id="monthLogDeleteModeButton" class="danger-btn" type="button">Delete</button>
-          <button id="closeMonthLogButton" class="ghost-btn" type="button">Close</button>
-        </div>
+        <button id="closeMonthLogButton" class="ghost-btn" type="button">Close</button>
       </div>
       <p id="monthLogSubtitle" class="modal-subtitle">Transactions For Selected Month</p>
-      <div id="monthLogBulkActions" class="month-log-bulk-actions" hidden>
-        <button id="monthLogSelectAllButton" class="ghost-btn" type="button">Select All</button>
-        <button id="monthLogDeselectAllButton" class="ghost-btn" type="button">Deselect All</button>
-        <button id="monthLogDeleteSelectedButton" class="danger-btn" type="button">Delete Selected (0)</button>
+      <div class="month-log-filter-toolbar">
+        <button id="monthLogSelectionModeButton" class="ghost-btn month-log-selection-toggle" type="button" aria-label="Select transactions" aria-pressed="false" title="Select transactions" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"></rect><path d="m8 12 2.5 2.5L16 9"></path></svg>
+        </button>
+        <details id="monthLogFilterDetails" class="month-log-filter-details">
+          <summary>Search &amp; filters</summary>
+          <div class="log-filters" aria-label="Transaction Log Filters">
+            <label id="monthLogSearchField" class="log-filter-field">
+              Search
+              <input id="monthLogSearch" type="text" placeholder="Search description..." />
+            </label>
+            <label class="log-filter-field">
+              Type
+              <select id="monthLogTypeFilter">
+                <option value="all">All</option>
+                <option value="income">Income</option>
+                <option value="expense">Expense</option>
+              </select>
+            </label>
+            <label class="log-filter-field">
+              Category
+              <select id="monthLogParentFilter">
+                <option value="all">All</option>
+              </select>
+            </label>
+            <label class="log-filter-field">
+              Subcategory
+              <select id="monthLogSubcategoryFilter">
+                <option value="all">All</option>
+              </select>
+            </label>
+            <label class="log-filter-field">
+              Sort
+              <select id="monthLogSortFilter">
+                <option value="date-desc">Date: Newest First</option>
+                <option value="date-asc">Date: Oldest First</option>
+                <option value="amount-desc">Amount: High To Low</option>
+                <option value="amount-asc">Amount: Low To High</option>
+                <option value="description-asc">Description: A To Z</option>
+                <option value="description-desc">Description: Z To A</option>
+              </select>
+            </label>
+            <div class="log-filter-actions">
+              <button id="resetMonthLogFilters" class="ghost-btn" type="button">Reset Filters</button>
+            </div>
+          </div>
+        </details>
       </div>
-      <div class="log-filters" aria-label="Transaction Log Filters">
-        <label class="log-filter-field">
-          Search
-          <input id="monthLogSearch" type="text" placeholder="Search description..." />
-        </label>
-        <label class="log-filter-field">
-          Type
-          <select id="monthLogTypeFilter">
-            <option value="all">All</option>
-            <option value="income">Income</option>
-            <option value="expense">Expense</option>
-          </select>
-        </label>
-        <label class="log-filter-field">
-          Category
-          <select id="monthLogParentFilter">
-            <option value="all">All</option>
-          </select>
-        </label>
-        <label class="log-filter-field">
-          Subcategory
-          <select id="monthLogSubcategoryFilter">
-            <option value="all">All</option>
-          </select>
-        </label>
-        <label class="log-filter-field">
-          Sort
-          <select id="monthLogSortFilter">
-            <option value="date-desc">Date: Newest First</option>
-            <option value="date-asc">Date: Oldest First</option>
-            <option value="amount-desc">Amount: High To Low</option>
-            <option value="amount-asc">Amount: Low To High</option>
-            <option value="description-asc">Description: A To Z</option>
-            <option value="description-desc">Description: Z To A</option>
-          </select>
-        </label>
-        <div class="log-filter-actions">
-          <button id="resetMonthLogFilters" class="ghost-btn" type="button">Reset Filters</button>
+      <div id="monthLogBulkActions" class="month-log-bulk-actions" hidden>
+        <div class="month-log-selection-summary">
+          <strong id="monthLogSelectedCount" aria-live="polite">0 transactions selected</strong>
+          <div class="month-log-selection-controls">
+            <button id="monthLogSelectAllButton" class="ghost-btn" type="button">Select all</button>
+            <button id="monthLogDeselectAllButton" class="ghost-btn" type="button">Clear selection</button>
+          </div>
+        </div>
+        <div class="month-log-bulk-toolbar">
+          <label class="month-log-trip-assignment" for="monthLogTripSelect">
+            Assign selected transactions to
+            <select id="monthLogTripSelect" aria-label="Trip to assign to selected transactions">
+              <option value="__choose__">Choose a trip</option>
+              <option value="">Remove trip</option>
+            </select>
+          </label>
+          <button id="monthLogAssignTripButton" class="primary-btn" type="button" disabled>Assign trip</button>
+          <button id="monthLogDeleteSelectedButton" class="danger-btn" type="button" disabled>Delete selected</button>
         </div>
       </div>
       <div class="modal-table-wrap">
@@ -467,10 +487,11 @@
         <label class="log-filter-field">
           Trip
           <select id="tripSummaryTripFilter">
-            <option value="all">All Trips</option>
+            <option value="">Choose a trip</option>
           </select>
         </label>
       </div>
+      <div id="tripSummaryTotals" class="modal-totals"></div>
       <div class="modal-table-wrap">
         <table class="modal-table">
           <thead>
@@ -486,7 +507,6 @@
           <tbody id="tripSummaryBody"></tbody>
         </table>
       </div>
-      <div id="tripSummaryTotals" class="modal-totals"></div>
     </section>
   </div>
 
@@ -499,11 +519,14 @@
       <p id="globalSearchSubtitle" class="modal-subtitle">Search Across All Months</p>
 
       <div class="global-search-controls" aria-label="Global Transaction Search">
-        <label class="log-filter-field">
+        <div class="log-filter-actions">
+          <button id="runGlobalSearchButton" class="primary-btn" type="button">Search</button>
+        </div>
+        <label class="log-filter-field global-search-keyword">
           Keyword
           <input id="globalSearchInput" type="text" placeholder="ex: flowers" />
         </label>
-        <label class="log-filter-field">
+        <label class="log-filter-field global-search-sort">
           Sort
           <select id="globalSearchSortFilter">
             <option value="date-desc">Date: Newest First</option>
@@ -514,9 +537,6 @@
             <option value="description-desc">Description: Z To A</option>
           </select>
         </label>
-        <div class="log-filter-actions">
-          <button id="runGlobalSearchButton" class="primary-btn" type="button">Search</button>
-        </div>
       </div>
 
       <div class="modal-table-wrap">
@@ -529,7 +549,7 @@
               <th>Category</th>
               <th>Subcategory</th>
               <th>Amount</th>
-              <th>Actions</th>
+              <th aria-label="Transaction actions"></th>
             </tr>
           </thead>
           <tbody id="globalSearchBody">

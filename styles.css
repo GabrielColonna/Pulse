@@ -638,7 +638,7 @@ body {
 @media (max-width: 760px) {
   .login-page {
     min-height: 100dvh;
-    padding: calc(20px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));
+    padding: calc(16px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));
     align-items: start;
   }
 
@@ -649,10 +649,11 @@ body {
   .login-intro {
     display: block;
     min-height: 0;
+    margin-bottom: 12px;
   }
 
   .login-intro-copy {
-    margin: 44px 0 30px;
+    display: none;
   }
 
   .login-intro h1 {
@@ -679,6 +680,30 @@ body {
 
   .login-proof {
     font-size: 0.76rem;
+  }
+}
+
+@media (max-width: 760px) and (max-height: 700px) {
+  .login-page {
+    padding-top: calc(10px + env(safe-area-inset-top));
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+
+  .login-intro {
+    margin-bottom: 8px;
+  }
+
+  .login-card {
+    padding: 20px;
+  }
+
+  .login-form {
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .login-pin-digit {
+    min-height: 52px;
   }
 }
 
@@ -2369,10 +2394,69 @@ select {
 }
 
 .month-log-bulk-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+  display: grid;
+  gap: 10px;
   margin-bottom: 10px;
+  padding: 12px;
+  border: 1px solid rgba(180, 0, 255, 0.3);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(180, 0, 255, 0.1), rgba(20, 18, 36, 0.72));
+}
+
+.month-log-selection-summary,
+.month-log-selection-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.month-log-selection-summary > strong {
+  color: var(--text-main);
+  font-size: 0.88rem;
+}
+
+.month-log-selection-controls {
+  justify-content: flex-end;
+}
+
+.month-log-selection-controls .ghost-btn {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+}
+
+.month-log-bulk-toolbar {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) auto auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.month-log-trip-assignment {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+.month-log-trip-assignment select {
+  min-height: 38px;
+  padding: 6px 8px;
+  border: 1px solid #43386d;
+  border-radius: 8px;
+  background: #120f22;
+  color: var(--text-main);
+}
+
+.month-log-bulk-toolbar > button {
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+.month-log-bulk-toolbar > #monthLogDeleteSelectedButton {
+  border-color: rgba(255, 71, 102, 0.5);
 }
 
 .log-filters {
@@ -2405,9 +2489,24 @@ select {
 
 .global-search-controls {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) minmax(140px, 220px) auto;
+  grid-template-columns: auto minmax(180px, 1fr) minmax(140px, 220px);
   gap: 8px;
   margin-bottom: 10px;
+}
+
+.global-search-controls .log-filter-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: end;
+}
+
+.global-search-controls .log-filter-actions button {
+  min-width: 84px;
+}
+
+.global-search-controls .global-search-keyword,
+.global-search-controls .global-search-sort {
+  min-width: 0;
 }
 
 .modal-table-wrap {
@@ -2472,6 +2571,110 @@ select {
   border-radius: 10px;
   padding: 8px;
   background: #17132a;
+}
+
+#tripSummaryTotals {
+  display: block;
+}
+
+.trip-summary-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.trip-summary-kpis article,
+.trip-summary-breakdowns > section {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #342c58;
+  border-radius: 10px;
+  background: #17132a;
+}
+
+.trip-summary-kpis article {
+  display: grid;
+  align-content: center;
+  min-height: 76px;
+  gap: 6px;
+  padding: 12px;
+  background:
+    linear-gradient(145deg, rgba(180, 0, 255, 0.1), transparent 70%),
+    #17132a;
+}
+
+.trip-summary-kpis span,
+.trip-summary-breakdowns small {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+
+.trip-summary-kpis strong {
+  overflow-wrap: anywhere;
+  font-size: 1.05rem;
+}
+
+.trip-summary-breakdowns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.trip-summary-breakdowns h4 {
+  margin: 0 0 10px;
+}
+
+.trip-summary-category + .trip-summary-category,
+.trip-summary-month + .trip-summary-month {
+  margin-top: 12px;
+}
+
+.trip-summary-category-heading,
+.trip-summary-subcategory,
+.trip-summary-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.82rem;
+}
+
+.trip-summary-category-heading span,
+.trip-summary-subcategory strong,
+.trip-summary-month strong {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.trip-summary-bar {
+  height: 5px;
+  margin: 6px 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.trip-summary-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--purple), var(--pink));
+}
+
+.trip-summary-subcategory + .trip-summary-subcategory {
+  margin-top: 5px;
+}
+
+.trip-summary-subcategory small,
+.trip-summary-month small {
+  margin-left: 4px;
+}
+
+.trip-summary-empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.84rem;
 }
 
 .import-preview-summary {
@@ -3145,6 +3348,10 @@ select:focus {
 
 .mobile-bottom-nav {
   display: none;
+}
+
+.mobile-bottom-nav.is-hidden {
+  display: none !important;
 }
 
 .mobile-page-view {
@@ -3912,6 +4119,12 @@ select:focus {
     flex: 0 0 auto;
   }
 
+  .mobile-transaction-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
   .mobile-trip-badge {
     max-width: 120px;
     overflow: hidden;
@@ -3927,6 +4140,39 @@ select:focus {
 
   .mobile-transaction-row > b.positive {
     color: #35ff86;
+  }
+
+  .mobile-transaction-edit {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 4px 7px;
+    border: 1px solid rgba(211, 107, 255, 0.42);
+    border-radius: 9px;
+    background: rgba(211, 107, 255, 0.12);
+    color: #f2eaff;
+    font: inherit;
+    font-size: 0.64rem;
+    font-weight: 700;
+  }
+
+  .mobile-transaction-delete {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 4px 7px;
+    border: 1px solid rgba(255, 71, 102, 0.42);
+    border-radius: 9px;
+    background: rgba(255, 71, 102, 0.12);
+    color: #ffe8ec;
+    font: inherit;
+    font-size: 0.64rem;
+    font-weight: 700;
+  }
+
+  .mobile-month-log-button {
+    width: 100%;
+    margin: 0 0 12px;
   }
 
   .mobile-settings-list {
@@ -4808,11 +5054,28 @@ select:focus {
     overflow-x: hidden;
   }
 
+  #globalSearchModal {
+    align-items: start;
+    padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  #globalSearchModal .modal-card {
+    width: 100%;
+    min-height: 0;
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    border-radius: 16px;
+    overflow-y: auto;
+  }
+
   #tripSummaryModal,
   #manageTripsModal,
   #savingsModal {
     align-items: start;
     padding: 16px 0;
+  }
+
+  #tripSummaryModal .trip-summary-breakdowns {
+    grid-template-columns: 1fr;
   }
 
   #appDialogModal {
@@ -4910,6 +5173,40 @@ select:focus {
   .import-preview-actions,
   .month-log-bulk-actions {
     gap: 8px;
+  }
+
+  .month-log-bulk-actions {
+    padding: 10px;
+  }
+
+  .month-log-selection-summary {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .month-log-selection-controls {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .month-log-selection-controls .ghost-btn {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  .month-log-bulk-toolbar {
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+  }
+
+  .month-log-trip-assignment {
+    grid-column: 1 / -1;
+  }
+
+  .month-log-bulk-toolbar > button {
+    min-height: 44px;
+    padding: 8px;
+    white-space: normal;
   }
 
   .import-preview-summary {
@@ -5080,5 +5377,548 @@ select:focus {
   .topbar-nav > .nav-trigger {
     padding-inline: 6px;
     font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 700px) {
+  .app-shell.quick-add-open .workspace-tools {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(4, 4, 10, 0.84);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    z-index: 80;
+  }
+
+  .app-shell.quick-add-open .layout-grid {
+    padding: 0;
+  }
+
+  .app-shell.quick-add-open .widget-card {
+    width: min(100%, 520px);
+    max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow: hidden;
+    padding: 12px;
+    border-radius: 20px;
+  }
+
+  .app-shell.quick-add-open .widget-card h3 {
+    margin: 0;
+    font-size: 1.18rem;
+  }
+
+  .app-shell.quick-add-open .widget-subtitle {
+    display: none;
+  }
+
+  .app-shell.quick-add-open #entryForm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 9px;
+  }
+
+  .app-shell.quick-add-open #entryForm > label {
+    min-width: 0;
+    gap: 3px;
+    font-size: 0.78rem;
+  }
+
+  .app-shell.quick-add-open #entryForm > label:nth-of-type(1),
+  .app-shell.quick-add-open #entryForm > label:nth-of-type(6),
+  .app-shell.quick-add-open #entryForm > .optional-fields-accordion,
+  .app-shell.quick-add-open #entryForm > .form-actions,
+  .app-shell.quick-add-open #entryForm > .form-message {
+    grid-column: 1 / -1;
+  }
+
+  .app-shell.quick-add-open #entryForm input,
+  .app-shell.quick-add-open #entryForm select {
+    min-width: 0;
+    min-height: 38px;
+    padding: 7px 9px;
+    font-size: 0.88rem;
+  }
+
+  .app-shell.quick-add-open #entryForm .optional-fields-accordion {
+    margin-top: 0;
+  }
+
+  .app-shell.quick-add-open #entryForm .form-actions {
+    gap: 7px;
+  }
+
+  .app-shell.quick-add-open #entryForm .form-actions button {
+    min-height: 40px;
+    padding: 8px;
+  }
+
+  .app-shell.quick-add-open #entryForm .form-message {
+    min-height: 0;
+    font-size: 0.76rem;
+  }
+
+  #globalSearchModal .modal-card,
+  #monthLogModal .modal-card {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #globalSearchModal {
+    align-items: center;
+    justify-items: center;
+    padding: calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));
+  }
+
+  #globalSearchModal .global-search-controls {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  #globalSearchModal .global-search-controls .log-filter-actions {
+    grid-column: 1;
+    align-self: end;
+  }
+
+  #globalSearchModal .global-search-controls .log-filter-actions button {
+    min-height: 40px;
+  }
+
+  #globalSearchModal .global-search-controls .global-search-keyword {
+    grid-column: 2;
+  }
+
+  #globalSearchModal .global-search-controls .global-search-sort {
+    grid-column: 1 / -1;
+  }
+
+  #globalSearchModal .modal-table-wrap,
+  #monthLogModal .modal-table-wrap {
+    width: 100%;
+    min-height: 0;
+    flex: 1;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  #globalSearchModal .global-search-table,
+  #monthLogModal .modal-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  #globalSearchModal .global-search-table thead,
+  #monthLogModal .modal-table thead {
+    display: none;
+  }
+
+  #globalSearchModal .global-search-table tbody,
+  #monthLogModal .modal-table tbody {
+    display: block;
+  }
+
+  #globalSearchModal .global-search-table tbody tr,
+  #monthLogModal .modal-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px 10px;
+    margin-bottom: 8px;
+    padding: 10px;
+    border: 1px solid rgba(187, 167, 219, 0.2);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.025);
+  }
+
+  #globalSearchModal .global-search-table td,
+  #monthLogModal .modal-table td {
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 2px 0;
+    border: 0;
+    font-size: 0.76rem;
+    overflow-wrap: anywhere;
+  }
+
+  #globalSearchModal .global-search-table td::before,
+  #monthLogModal .modal-table td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    color: var(--text-muted);
+    font-size: 0.66rem;
+  }
+
+  #globalSearchModal .global-search-table td.empty-state {
+    grid-column: 1 / -1;
+    display: block;
+    text-align: center;
+  }
+
+  #globalSearchModal .global-search-table td.empty-state::before {
+    display: none;
+  }
+
+  #globalSearchModal .global-search-table td.global-search-description,
+  #monthLogModal .modal-table td[data-label="Description"] {
+    grid-column: 1 / -1;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  #globalSearchModal .global-search-table .log-action-cell,
+  #monthLogModal .modal-table .log-action-cell {
+    grid-column: 1 / -1;
+    padding-top: 4px;
+  }
+
+  #globalSearchModal .global-search-actions,
+  #monthLogModal .log-action-buttons {
+    display: flex;
+    width: 100%;
+    gap: 8px;
+  }
+
+  #globalSearchModal .global-search-actions .mini-btn,
+  #monthLogModal .log-action-buttons .mini-btn {
+    flex: 1;
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+
+  #monthLogModal .month-log-select-cell {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  #monthLogModal .month-log-select-cell input {
+    width: 20px;
+    height: 20px;
+  }
+
+  #monthLogModal .month-log-selection-summary {
+    padding: 8px 10px;
+  }
+
+  #monthLogModal .modal-header-actions {
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  #monthLogModal .modal-header {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  #monthLogModal .modal-header h3 {
+    min-width: 0;
+  }
+
+  #monthLogModal .month-log-filter-toolbar {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  #monthLogModal .month-log-selection-toggle[hidden] {
+    display: none;
+  }
+
+  #monthLogModal .month-log-bulk-actions {
+    flex: 0 0 auto;
+  }
+
+  #monthLogModal .month-log-selection-toggle {
+    display: grid;
+    flex: 0 0 36px;
+    place-items: center;
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 8px;
+    border: 1px solid rgba(187, 167, 219, 0.22);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--text-main);
+  }
+
+  #monthLogModal .month-log-filter-details {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-bottom: 0;
+  }
+
+  #monthLogModal .month-log-filter-details > summary {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    box-sizing: border-box;
+  }
+
+  #monthLogModal .month-log-selection-toggle[aria-pressed="true"] {
+    border-color: rgba(180, 0, 255, 0.65);
+    background: rgba(180, 0, 255, 0.18);
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(180, 0, 255, 0.18);
+  }
+
+  #monthLogModal .month-log-selection-toggle svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  #monthLogModal .month-log-selection-controls {
+    gap: 6px;
+  }
+
+  #monthLogModal .month-log-selection-controls .ghost-btn {
+    min-height: 34px;
+    padding: 6px 8px;
+    font-size: 0.75rem;
+  }
+
+  #tripSummaryModal .trip-summary-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  #tripSummaryModal .trip-summary-kpis article {
+    min-height: 68px;
+    padding: 8px;
+  }
+
+  #tripSummaryModal .trip-summary-kpis span {
+    font-size: 0.68rem;
+  }
+
+  #tripSummaryModal .trip-summary-kpis strong {
+    font-size: clamp(0.78rem, 3.2vw, 1rem);
+  }
+}
+
+@media (max-width: 700px) and (max-height: 640px) {
+  .app-shell.quick-add-open .widget-card {
+    padding: 8px;
+  }
+
+  .app-shell.quick-add-open #entryForm {
+    gap: 4px 6px;
+  }
+
+  .app-shell.quick-add-open #entryForm > label {
+    gap: 2px;
+    font-size: 0.72rem;
+  }
+
+  .app-shell.quick-add-open #entryForm input,
+  .app-shell.quick-add-open #entryForm select {
+    min-height: 32px;
+    padding: 5px 7px;
+    font-size: 0.8rem;
+  }
+
+  .app-shell.quick-add-open #entryForm .optional-fields-accordion,
+  .app-shell.quick-add-open #entryForm .trip-accordion,
+  .app-shell.quick-add-open #entryForm .recurrence-accordion {
+    padding: 5px 7px;
+  }
+
+  .app-shell.quick-add-open #entryForm .optional-fields-accordion > .trip-accordion,
+  .app-shell.quick-add-open #entryForm .optional-fields-accordion > .recurrence-accordion {
+    margin-top: 5px;
+  }
+
+  .app-shell.quick-add-open #entryForm .trip-accordion-field {
+    grid-template-columns: 68px minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+    font-size: 0.68rem;
+  }
+
+  .app-shell.quick-add-open #entryForm .form-actions button {
+    min-height: 36px;
+    padding: 6px;
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 700px) {
+  #userProfileModal {
+    place-items: center;
+    padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));
+  }
+
+  #userProfileModal .modal-card {
+    width: min(100%, 440px);
+    min-width: 0;
+    min-height: 0;
+    max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 12px;
+    border-radius: 18px;
+  }
+
+  #userProfileModal .modal-header {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  #userProfileModal .modal-subtitle {
+    margin: 8px 0;
+  }
+
+  #userProfileModal .savings-goal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #userProfileModal .log-filter-field {
+    min-width: 0;
+    gap: 4px;
+    font-size: 0.76rem;
+  }
+
+  #userProfileModal .log-filter-field:first-child {
+    grid-column: 1 / -1;
+  }
+
+  #userProfileModal .log-filter-field input {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    padding: 7px 9px;
+    box-sizing: border-box;
+  }
+
+  #userProfileModal .import-preview-actions {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  #userProfileModal .import-preview-actions button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 40px;
+    padding: 7px;
+    font-size: 0.8rem;
+  }
+
+  #userProfileModal #userProfileMessage {
+    margin: 6px 0 0;
+  }
+
+  #monthLogFilterDetails {
+    margin-bottom: 8px;
+  }
+
+  #monthLogFilterDetails > summary {
+    padding: 9px 11px;
+    border: 1px solid rgba(187, 167, 219, 0.22);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--text-main);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  #monthLogFilterDetails[open] > summary {
+    margin-bottom: 8px;
+  }
+
+  #monthLogFilterDetails .log-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin-bottom: 0;
+  }
+
+  #monthLogFilterDetails .log-filter-field {
+    min-width: 0;
+    gap: 4px;
+    font-size: 0.74rem;
+  }
+
+  #monthLogFilterDetails #monthLogSearchField,
+  #monthLogFilterDetails .log-filter-actions {
+    grid-column: 1 / -1;
+  }
+
+  #monthLogFilterDetails .log-filter-field input,
+  #monthLogFilterDetails .log-filter-field select {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    padding: 7px 8px;
+    box-sizing: border-box;
+    font-size: 0.82rem;
+  }
+
+  #monthLogFilterDetails .log-filter-actions button {
+    width: 100%;
+    min-height: 38px;
+  }
+
+  #globalSearchModal .global-search-controls {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 7px;
+  }
+
+  #globalSearchModal .global-search-controls .log-filter-field {
+    min-width: 0;
+    gap: 4px;
+    font-size: 0.74rem;
+  }
+
+  #globalSearchModal .global-search-controls input,
+  #globalSearchModal .global-search-controls select {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    padding: 7px 8px;
+    box-sizing: border-box;
+    font-size: 0.82rem;
+  }
+
+  #globalSearchModal .global-search-controls .log-filter-actions {
+    grid-column: 1;
+    flex-direction: row;
+    align-items: end;
+  }
+
+  #globalSearchModal .global-search-controls .log-filter-actions button {
+    width: auto;
+    min-width: 84px;
+    min-height: 38px;
+    padding: 7px 12px;
+  }
+
+  #globalSearchModal .global-search-controls .global-search-keyword {
+    grid-column: 2;
+  }
+
+  #globalSearchModal .global-search-controls .global-search-sort {
+    grid-column: 1 / -1;
   }
 }
