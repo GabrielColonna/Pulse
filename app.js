@@ -1192,6 +1192,11 @@ function setMobilePage(page) {
     window.setTimeout(() => activeButton.classList.remove("is-pressed"), 220);
   }
   renderMobilePage();
+  if (page === "calendar") {
+    window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    });
+  }
 }
 
 function renderMobilePage() {
@@ -1243,7 +1248,7 @@ function renderMobilePage() {
           <div class="mobile-category-row"><span>${escapeHtml(name)}</span><strong>${formatMoney(total)}</strong><i><b style="width:${Math.min(100, (total / Math.max(...Object.values(totals), 1)) * 100)}%"></b></i></div>
         `).join("") || '<p class="mobile-empty">No spending recorded for this month.</p>'}
       </section>
-      <section class="mobile-page-card"><div class="mobile-section-title"><h3>Recent transactions</h3><span>Latest 5</span></div>
+      <section class="mobile-page-card"><div class="mobile-section-title"><h3>Recent transactions</h3><button type="button" data-mobile-action="calendar">Show all</button></div>
         ${recentTransactions.map(renderMobileTransactionRow).join("") || '<p class="mobile-empty">No transactions recorded yet.</p>'}
       </section>
       </div>

@@ -166,6 +166,21 @@ test("mobile recent transactions can open an existing transaction for editing", 
   await expect(page.locator("#amount")).toHaveValue("25.00");
 });
 
+test("mobile recent transactions can open the active month calendar", async ({ page }) => {
+  await mockDashboardApi(page, { needsOnboarding: false });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard");
+  await unlockPrivacyGate(page, { needsOnboarding: false });
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  const recentTransactions = page.locator(".mobile-page-card").filter({ has: page.getByRole("heading", { name: "Recent transactions" }) });
+  await recentTransactions.getByRole("button", { name: "Show all" }).click();
+  await expect(page.locator(".mobile-page-kicker")).toHaveText("Calendar");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.locator(".mobile-calendar-day")).toContainText("Test groceries");
+});
+
 test("mobile recent transactions can be deleted", async ({ page }) => {
   await mockDashboardApi(page, { needsOnboarding: false });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -412,9 +427,20 @@ test("mobile Quick Add stays centered, compact, and resets after Add & New", asy
     return Math.abs(bounds.y + bounds.height / 2 - viewport.height / 2);
   }).toBeLessThan(30);
   await expect(card).toHaveJSProperty("scrollHeight", await card.evaluate((element) => element.clientHeight));
+  const optionalSummary = page.locator(".optional-fields-accordion > summary");
+  const summaryFontSize = await optionalSummary.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+  const labelFontSize = await page.locator("#entryForm > label").first().evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+  expect(summaryFontSize).toBeLessThanOrEqual(labelFontSize);
+  const tripSummary = page.locator(".trip-accordion > summary");
+  const recurrenceSummary = page.locator(".recurrence-accordion > summary");
+  const nestedFieldLabel = page.locator(".trip-accordion-field").first();
+  for (const element of [tripSummary, recurrenceSummary, nestedFieldLabel]) {
+    const fontSize = await element.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+    expect(fontSize).toBeLessThanOrEqual(labelFontSize);
+  }
 
-  await page.locator(".optional-fields-accordion > summary").click();
-  await page.locator(".trip-accordion > summary").click();
+  await optionalSummary.click();
+  await tripSummary.click();
   await expect(page.locator("#tripSelect")).toBeVisible();
   const expandedBounds = await card.boundingBox();
   expect(expandedBounds.y).toBeGreaterThanOrEqual(0);
@@ -432,8 +458,15 @@ test("mobile Quick Add stays centered, compact, and resets after Add & New", asy
   expect(resetBounds.y + resetBounds.height).toBeLessThanOrEqual(viewport.height);
 
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.locator(".optional-fields-accordion > summary").click();
-  await page.locator(".trip-accordion > summary").click();
+  const compactSummaryFontSize = await optionalSummary.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+  const compactLabelFontSize = await page.locator("#entryForm > label").first().evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+  expect(compactSummaryFontSize).toBeLessThanOrEqual(compactLabelFontSize);
+  for (const element of [tripSummary, recurrenceSummary, nestedFieldLabel]) {
+    const fontSize = await element.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+    expect(fontSize).toBeLessThanOrEqual(compactLabelFontSize);
+  }
+  await optionalSummary.click();
+  await tripSummary.click();
   const compactBounds = await card.boundingBox();
   expect(compactBounds.y).toBeGreaterThanOrEqual(0);
   expect(compactBounds.y + compactBounds.height).toBeLessThanOrEqual(568);
