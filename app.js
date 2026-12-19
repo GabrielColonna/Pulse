@@ -723,6 +723,9 @@ function wireEvents() {
     attributeFilter: ["hidden"]
   });
   updateMobileOverlayState();
+  syncMobileBottomNavActive();
+  window.requestAnimationFrame(syncMobileBottomNavActive);
+  window.addEventListener("resize", syncMobileBottomNavActive);
 
   if (els.sidebarToggleButton) {
     els.sidebarToggleButton.addEventListener("click", toggleSidebarCollapsed);
@@ -1176,22 +1179,27 @@ function setMobilePage(page) {
   if (page === "settings") {
     mobileSettingsView = "root";
   }
-  document.querySelectorAll(".mobile-bottom-nav-item").forEach((button) => {
-    button.classList.toggle("is-active", button.id === `mobile${page[0].toUpperCase()}${page.slice(1)}Button`);
-  });
+  syncMobileBottomNavActive();
   const activeButton = document.getElementById(`mobile${page[0].toUpperCase()}${page.slice(1)}Button`);
   if (activeButton) {
-    const bottomNav = activeButton.closest(".mobile-bottom-nav");
-    if (bottomNav) {
-      bottomNav.style.setProperty("--mobile-active-left", `${activeButton.offsetLeft}px`);
-      bottomNav.style.setProperty("--mobile-active-width", `${activeButton.offsetWidth}px`);
-    }
     activeButton.classList.remove("is-pressed");
     void activeButton.offsetWidth;
     activeButton.classList.add("is-pressed");
     window.setTimeout(() => activeButton.classList.remove("is-pressed"), 220);
   }
   renderMobilePage();
+}
+
+function syncMobileBottomNavActive() {
+  const activeButton = document.getElementById(`mobile${mobilePage[0].toUpperCase()}${mobilePage.slice(1)}Button`);
+  document.querySelectorAll(".mobile-bottom-nav-item").forEach((button) => {
+    button.classList.toggle("is-active", button === activeButton);
+  });
+  const bottomNav = activeButton?.closest(".mobile-bottom-nav");
+  if (bottomNav) {
+    bottomNav.style.setProperty("--mobile-active-left", `${activeButton.offsetLeft}px`);
+    bottomNav.style.setProperty("--mobile-active-width", `${activeButton.offsetWidth}px`);
+  }
 }
 
 function renderMobilePage() {
@@ -1257,15 +1265,15 @@ function renderMobilePage() {
         </div>
       </header>
       <div class="mobile-animated-content">
-      <section class="mobile-hero-card"><p>YEAR NET</p><strong>${formatMoney(yearNet)}</strong></section>
-      <section class="mobile-summary-grid mobile-insight-standard-stats"><article><span>Year income</span><strong>${formatMoney(yearIncome)}</strong></article><article><span>Year spending</span><strong>${formatMoney(yearSpending)}</strong></article><article><span>Transactions</span><strong>${yearTransactions.length}</strong></article><article><span>Savings rate</span><strong>${yearIncome > 0 ? Math.round((yearNet / yearIncome) * 100) : 0}%</strong></article></section>
+      <section class="mobile-hero-card"><p>NET</p><strong>${formatMoney(yearNet)}</strong></section>
+      <section class="mobile-summary-grid mobile-insight-standard-stats"><article><span>Income</span><strong>${formatMoney(yearIncome)}</strong></article><article><span>Spending</span><strong>${formatMoney(yearSpending)}</strong></article><article><span>Transactions</span><strong>${yearTransactions.length}</strong></article><article><span>Savings rate</span><strong>${yearIncome > 0 ? Math.round((yearNet / yearIncome) * 100) : 0}%</strong></article></section>
       <section class="mobile-summary-grid mobile-insight-stats">
         <article><span>Avg. expense</span><strong>${formatMoney(averageExpense)}</strong></article>
         <article><span>Largest expense</span><strong>${largestExpense ? formatMoney(largestExpense.amount) : "-"}</strong></article>
         <article><span>Top merchant</span><strong>${topMerchant ? escapeHtml(topMerchant.name) : "-"}</strong></article>
         <article><span>Merchant total</span><strong>${topMerchant ? formatMoney(topMerchant.total) : "-"}</strong></article>
       </section>
-      <section class="mobile-page-card"><div class="mobile-section-title"><h3>Spending breakdown</h3><span>${yearTransactions.filter((tx) => tx.type !== "income").length} expenses</span></div>
+      <section class="mobile-page-card mobile-spending-breakdown"><div class="mobile-section-title"><h3>Spending breakdown</h3><span>${yearTransactions.filter((tx) => tx.type !== "income").length} expenses</span></div>
         ${insightGroups.map((group) => `
           <details class="mobile-insight-group">
             <summary><span>${escapeHtml(group.name)}</span><strong>${formatMoney(group.total)}</strong><svg class="mobile-menu-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg></summary>

@@ -133,12 +133,62 @@ test("mobile Quick Add hides the bottom navigation and restores it on close", as
 
   const nav = page.locator("#mobileBottomNav");
   await expect(nav).toBeVisible();
+  await expect(page.locator("#mobileHomeButton")).toHaveClass(/is-active/);
+  const highlight = await nav.evaluate((element) => ({
+    left: Number.parseFloat(element.style.getPropertyValue("--mobile-active-left")),
+    width: Number.parseFloat(element.style.getPropertyValue("--mobile-active-width"))
+  }));
+  expect(highlight.left).toBeGreaterThanOrEqual(0);
+  expect(highlight.width).toBeGreaterThan(0);
   await page.locator("#mobileQuickAddButton").click();
   await expect(page.locator(".app-shell")).toHaveClass(/quick-add-open/);
   await expect(nav).toHaveClass(/is-hidden/);
   await page.locator("#closeQuickAddButton").click();
   await expect(page.locator(".app-shell")).not.toHaveClass(/quick-add-open/);
   await expect(nav).not.toHaveClass(/is-hidden/);
+});
+
+test("mobile yearly insights label metrics, divide them, and expand spending details", async ({ page }) => {
+  await mockDashboardApi(page, { needsOnboarding: false });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard");
+  await unlockPrivacyGate(page, { needsOnboarding: false });
+  await page.locator("#mobileInsightsButton").click();
+
+  const insights = page.locator("#mobilePageView");
+  await expect(insights.locator(".mobile-hero-card p")).toHaveText("NET");
+  await expect(insights.locator(".mobile-insight-standard-stats")).not.toContainText("Year");
+  await expect(insights.locator(".mobile-insight-stats")).toContainText("Avg. expense");
+  const secondaryMetricsStyle = await insights.locator(".mobile-insight-stats").evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      borderTopStyle: style.borderTopStyle,
+      backgroundImage: style.backgroundImage
+    };
+  });
+  expect(secondaryMetricsStyle.borderTopStyle).toBe("solid");
+  expect(secondaryMetricsStyle.backgroundImage).toBe("none");
+
+  await insights.locator(".mobile-insight-group > summary").click();
+  const hierarchy = await insights.evaluate((element) => {
+    const category = getComputedStyle(element.querySelector(".mobile-insight-group > summary > span"));
+    const subcategory = getComputedStyle(element.querySelector(".mobile-insight-subcategory summary > div > strong"));
+    return {
+      categorySize: Number.parseFloat(category.fontSize),
+      categoryWeight: Number.parseInt(category.fontWeight, 10),
+      subcategorySize: Number.parseFloat(subcategory.fontSize),
+      subcategoryWeight: Number.parseInt(subcategory.fontWeight, 10)
+    };
+  });
+  expect(hierarchy.categorySize).toBeGreaterThan(hierarchy.subcategorySize);
+  expect(hierarchy.categoryWeight).toBeGreaterThan(hierarchy.subcategoryWeight);
+  const headerBackgrounds = await insights.evaluate((element) => ({
+    category: getComputedStyle(element.querySelector(".mobile-insight-group > summary")).backgroundColor,
+    subcategory: getComputedStyle(element.querySelector(".mobile-insight-subcategory summary")).backgroundColor
+  }));
+  expect(headerBackgrounds.category).not.toBe(headerBackgrounds.subcategory);
+  await insights.locator(".mobile-insight-subcategory summary").click();
+  await expect(insights.locator(".mobile-merchant-row")).toContainText("Test groceries");
 });
 
 test("Quick Add amount shifts digits around a fixed decimal", async ({ page }) => {

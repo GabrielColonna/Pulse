@@ -3813,16 +3813,18 @@ select:focus {
 
   .mobile-insight-stats {
     margin-top: 0;
-    padding: 10px;
-    border: 1px solid rgba(211, 107, 255, 0.28);
-    border-radius: 20px;
-    background: linear-gradient(135deg, rgba(47, 28, 69, 0.52), rgba(24, 19, 40, 0.72));
+    padding: 14px 0 0;
+    border: 0;
+    border-top: 1px solid var(--mobile-card-border);
+    border-radius: 0;
+    background: none;
   }
 
   .mobile-insight-stats article {
     min-height: 72px;
-    background: rgba(18, 14, 33, 0.72);
-    border-color: rgba(211, 107, 255, 0.2);
+    background: var(--mobile-card-bg);
+    border-color: var(--mobile-card-border);
+    box-shadow: none;
   }
 
   .mobile-page-card {
@@ -3977,7 +3979,17 @@ select:focus {
   }
 
   .mobile-insight-group {
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    margin: 8px 0;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0.025);
+    transition: border-color 180ms ease, background 180ms ease;
+  }
+
+  .mobile-insight-group[open] {
+    border-color: rgba(211, 107, 255, 0.3);
+    background: rgba(211, 107, 255, 0.035);
   }
 
   .mobile-insight-group summary {
@@ -3985,12 +3997,28 @@ select:focus {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 15px 0;
+    min-height: 58px;
+    padding: 10px 12px;
+    background: rgba(211, 107, 255, 0.075);
     color: #f7f4ff;
     cursor: pointer;
     list-style: none;
-    border-left: 3px solid rgba(211, 107, 255, 0.58);
-    padding-left: 10px;
+    transition: background 180ms ease;
+  }
+
+  .mobile-insight-group[open] > summary {
+    background: rgba(211, 107, 255, 0.12);
+  }
+
+  .mobile-insight-group summary > span {
+    min-width: 0;
+    overflow: hidden;
+    color: #fbf9ff;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.005em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .mobile-insight-group summary::-webkit-details-marker {
@@ -4010,49 +4038,92 @@ select:focus {
     transition: transform 260ms ease, stroke 180ms ease;
   }
 
-  .mobile-insight-group[open] .mobile-menu-chevron,
-  .mobile-insight-subcategory[open] .mobile-menu-chevron {
+  .mobile-insight-group > summary > .mobile-menu-chevron {
+    width: 18px;
+    height: 18px;
+    padding: 2px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .mobile-insight-group[open] > summary > .mobile-menu-chevron,
+  .mobile-insight-subcategory[open] > summary > .mobile-menu-chevron {
     transform: rotate(90deg);
     stroke: #d36bff;
   }
 
-  .mobile-insight-group summary strong {
+  .mobile-insight-group > summary > strong {
     margin-left: auto;
-    font-size: 0.82rem;
+    padding: 5px 8px;
+    border: 1px solid rgba(211, 107, 255, 0.15);
+    border-radius: 9px;
+    background: rgba(211, 107, 255, 0.07);
+    color: #f1e7fa;
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
   }
 
   .mobile-insight-group-body {
     max-height: 0;
     overflow: hidden;
-    padding: 0 0 0 10px;
-    border-left: 2px solid rgba(211, 107, 255, 0.35);
+    margin: 0 12px;
+    padding: 0;
+    border-top: 1px solid transparent;
     opacity: 0;
-    transform: translateX(-8px);
-    transition: max-height 240ms ease, opacity 180ms ease, transform 240ms ease, padding 240ms ease;
+    transition: max-height 240ms ease, opacity 180ms ease, padding 240ms ease;
   }
 
   .mobile-insight-group[open] .mobile-insight-group-body {
     max-height: 2400px;
-    padding-bottom: 12px;
+    padding: 7px 0 10px;
+    border-top-color: rgba(255, 255, 255, 0.07);
     opacity: 1;
-    transform: translateX(0);
   }
 
   .mobile-insight-subcategory {
-    margin-left: 10px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+  }
+
+  .mobile-insight-subcategory:last-child {
+    border-bottom: 0;
   }
 
   .mobile-insight-subcategory summary {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 18px;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px 0 9px;
+    gap: 9px;
+    padding: 10px 9px;
+    border-radius: 10px;
+    background: rgba(74, 191, 255, 0.055);
     cursor: pointer;
     list-style: none;
-    border-left: 2px solid rgba(74, 191, 255, 0.38);
-    padding-left: 8px;
+    transition: background 180ms ease;
+  }
+
+  .mobile-insight-subcategory[open] > summary {
+    background: rgba(74, 191, 255, 0.1);
+  }
+
+  .mobile-insight-subcategory summary > div {
+    min-width: 0;
+  }
+
+  .mobile-insight-subcategory summary > div > strong {
+    display: block;
+    color: #e6deef;
+    font-size: 0.86rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .mobile-insight-subcategory summary > div > span {
+    display: block;
+    margin-top: 3px;
+    color: #9c94aa;
+    font-size: 0.68rem;
+    font-weight: 400;
+    line-height: 1.2;
   }
 
   .mobile-insight-subcategory summary::-webkit-details-marker {
@@ -4082,29 +4153,50 @@ select:focus {
     font-size: 0.78rem;
   }
 
+  .mobile-insight-subcategory summary > b {
+    padding: 4px 7px;
+    border-radius: 8px;
+    background: rgba(74, 191, 255, 0.07);
+    font-variant-numeric: tabular-nums;
+  }
+
   .mobile-insight-merchant-list {
     max-height: 0;
     overflow: hidden;
-    padding: 0 0 0 10px;
+    padding: 0 0 0 4px;
     opacity: 0;
-    transform: translateX(-8px);
-    transition: max-height 220ms ease, opacity 180ms ease, transform 220ms ease, padding 220ms ease;
+    transition: max-height 220ms ease, opacity 180ms ease, padding 220ms ease;
   }
 
   .mobile-insight-subcategory[open] .mobile-insight-merchant-list {
     max-height: 800px;
-    padding-bottom: 7px;
+    padding: 0 0 7px 4px;
     opacity: 1;
-    transform: translateX(0);
   }
 
   .mobile-merchant-row {
     display: flex;
     justify-content: space-between;
     gap: 12px;
-    padding: 6px 0 6px 20px;
+    margin-top: 4px;
+    padding: 8px 9px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.035);
     color: #c9c0d4;
     font-size: 0.75rem;
+  }
+
+  .mobile-merchant-row > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobile-insight-group summary:focus-visible,
+  .mobile-insight-subcategory summary:focus-visible {
+    outline: 2px solid rgba(211, 107, 255, 0.8);
+    outline-offset: -2px;
   }
 
   .mobile-transaction-row > b {
