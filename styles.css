@@ -3209,6 +3209,14 @@ select:focus {
   font-size: 0.88rem;
 }
 
+.form-message.status-error {
+  color: #ff9eb1;
+}
+
+.form-message.status-success {
+  color: #86ffb8;
+}
+
 .negative {
   color: #ff6a86;
 }
@@ -5473,6 +5481,52 @@ select:focus {
 }
 
 @media (max-width: 700px) {
+  .topbar-message:not(:empty) {
+    position: fixed;
+    z-index: 120;
+    bottom: calc(102px + env(safe-area-inset-bottom));
+    left: 50%;
+    width: min(520px, calc(100vw - 24px));
+    min-height: 0;
+    margin: 0;
+    padding: 10px 14px;
+    transform: translateX(-50%);
+    border: 1px solid rgba(134, 255, 184, 0.42);
+    border-radius: 14px;
+    background: rgba(15, 13, 28, 0.97);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+    line-height: 1.35;
+    text-align: center;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+  }
+
+  .topbar-message.status-error:not(:empty) {
+    border-color: rgba(255, 116, 145, 0.55);
+    background: rgba(42, 16, 29, 0.97);
+  }
+
+  .topbar-message.status-success:not(:empty) {
+    border-color: rgba(134, 255, 184, 0.42);
+  }
+
+  .app-shell #entryForm #formMessage {
+    display: none;
+  }
+
+  .app-shell.quick-add-open #entryForm #formMessage.status-error:not(:empty) {
+    display: block;
+    min-height: 0;
+    padding: 8px 10px;
+    border: 1px solid rgba(255, 116, 145, 0.45);
+    border-radius: 12px;
+    background: rgba(42, 16, 29, 0.78);
+    font-size: 0.82rem;
+    line-height: 1.35;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
   .app-shell.quick-add-open .workspace-tools {
     position: fixed;
     inset: 0;

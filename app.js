@@ -5270,13 +5270,20 @@ function setMessage(message, isError) {
   }
 
   els.formMessage.textContent = message;
-  els.formMessage.style.color = isError ? "#ff4766" : "#35ff86";
+  els.formMessage.classList.toggle("status-error", Boolean(message) && isError);
+  els.formMessage.classList.toggle("status-success", Boolean(message) && !isError);
+
+  if (isMobileAppView()) {
+    const showInlineError = isError && els.appShell?.classList.contains("quick-add-open");
+    setImportMessage(showInlineError ? "" : message, isError);
+  }
 
   if (message) {
     formMessageTimeoutId = window.setTimeout(() => {
       els.formMessage.textContent = "";
+      els.formMessage.classList.remove("status-error", "status-success");
       formMessageTimeoutId = null;
-    }, 30000);
+    }, isError ? 6000 : 3500);
   }
 }
 
@@ -5291,7 +5298,8 @@ function setImportMessage(message, isError) {
   }
 
   els.importMessage.textContent = message;
-  els.importMessage.style.color = isError ? "#ff4766" : "#35ff86";
+  els.importMessage.classList.toggle("status-error", Boolean(message) && isError);
+  els.importMessage.classList.toggle("status-success", Boolean(message) && !isError);
 
   if (message) {
     importMessageTimeoutId = window.setTimeout(() => {
@@ -5299,8 +5307,9 @@ function setImportMessage(message, isError) {
         return;
       }
       els.importMessage.textContent = "";
+      els.importMessage.classList.remove("status-error", "status-success");
       importMessageTimeoutId = null;
-    }, 30000);
+    }, isError ? 6000 : 3500);
   }
 }
 

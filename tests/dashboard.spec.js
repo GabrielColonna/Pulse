@@ -203,6 +203,22 @@ test("Quick Add amount shifts digits around a fixed decimal", async ({ page }) =
   await expect(amount).toHaveValue("84.30");
 });
 
+test("mobile Quick Add shows validation beside the form", async ({ page }) => {
+  await mockDashboardApi(page, { needsOnboarding: false });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard");
+  await unlockPrivacyGate(page, { needsOnboarding: false });
+
+  await page.locator("#mobileQuickAddButton").click();
+  await page.locator("#description").fill("Test transaction");
+  await page.locator("#amount").fill("0.00");
+  await page.locator("#submitButton").click();
+
+  await expect(page.locator("#formMessage")).toHaveText("Amount Must Be Greater Than 0.");
+  await expect(page.locator("#formMessage")).toHaveClass(/status-error/);
+  await expect(page.locator("#importMessage")).toBeHidden();
+});
+
 test("mobile recent transactions can open an existing transaction for editing", async ({ page }) => {
   await mockDashboardApi(page, { needsOnboarding: false });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -241,6 +257,37 @@ test("mobile recent transactions can be deleted", async ({ page }) => {
   await expect(page.locator("#appDialogTitle")).toHaveText("Delete Transaction");
   await page.locator("#appDialogConfirmButton").click();
   await expect(page.locator(".mobile-transaction-row")).toHaveCount(0);
+
+  const status = page.locator("#importMessage");
+  await expect(status).toHaveText("Transaction Deleted.");
+  await expect(status).toHaveCSS("position", "fixed");
+  const [statusBounds, navBounds] = await Promise.all([
+    status.boundingBox(),
+    page.locator("#mobileBottomNav").boundingBox()
+  ]);
+  expect(statusBounds.y + statusBounds.height).toBeLessThan(navBounds.y);
+  await expect(status).toBeHidden({ timeout: 5000 });
+});
+
+test("mobile status toast fits above navigation on a compact screen", async ({ page }) => {
+  await mockDashboardApi(page, { needsOnboarding: false });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/dashboard");
+  await unlockPrivacyGate(page, { needsOnboarding: false });
+
+  await page.locator("[data-mobile-action='delete-transaction']").click();
+  await expect(page.locator("#appDialogTitle")).toHaveText("Delete Transaction");
+  await page.locator("#appDialogConfirmButton").click();
+
+  const status = page.locator("#importMessage");
+  await expect(status).toHaveText("Transaction Deleted.");
+  const [statusBounds, navBounds] = await Promise.all([
+    status.boundingBox(),
+    page.locator("#mobileBottomNav").boundingBox()
+  ]);
+  expect(statusBounds.x).toBeGreaterThanOrEqual(0);
+  expect(statusBounds.x + statusBounds.width).toBeLessThanOrEqual(320);
+  expect(statusBounds.y + statusBounds.height).toBeLessThan(navBounds.y);
 });
 
 test("mobile calendar opens the monthly log for searching that month", async ({ page }) => {
